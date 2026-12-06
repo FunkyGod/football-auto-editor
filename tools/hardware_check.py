@@ -228,10 +228,12 @@ def main() -> int:
     print("-" * 72)
     failed = [item for item, status, _ in rows if status == FAIL]
     warned = [item for item, status, _ in rows if status == WARN]
+    skipped_vlm = args.skip_vlm or "vlm" not in summary
     compute = {
         "detection": (summary.get("yolo") or {}).get("device", "cpu"),
-        "review": (summary.get("vlm") or {}).get("device", "cpu"),
-        "dtype": (summary.get("vlm") or {}).get("dtype", "-"),
+        # 跳过检查不等于降级到 CPU，必须区分，否则会误导
+        "review": "已跳过" if skipped_vlm else (summary.get("vlm") or {}).get("device", "cpu"),
+        "dtype": "已跳过" if skipped_vlm else (summary.get("vlm") or {}).get("dtype", "-"),
         "encoder": "h264_nvenc" if summary["encoder"].get("nvenc") else "libx264",
         "gpu": cuda.get("name", "-"),
     }
