@@ -1,0 +1,16 @@
+{
+  "_说明": "场边广角固定机位。roi 需要按你的机位实测调整：截一帧量出球门矩形，再除以宽高。",
+  "mode": "sideline",
+  "roi": [0.55, 0.15, 0.45, 0.70],
+  "pre": 4.5,
+  "post": 5.0,
+  "min_gap": 20,
+  "threshold_pct": 85,
+  "w_audio": 0.7,
+  "top": 30,
+  "max_total": 300,
+  "min_clip": 3,
+  "max_clip": 20,
+  "xfade": 0,
+  "fps": 30
+}

@@ -1,0 +1,9 @@
+# 可选依赖：目标检测与多模态模型
+# 安装： .venv/Scripts/python.exe -m pip install -r prototype/requirements-models.txt
+--extra-index-url https://download.pytorch.org/whl/cu128
+torch
+torchvision
+ultralytics
+transformers
+accelerate
+modelscope

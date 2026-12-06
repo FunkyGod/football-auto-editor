@@ -1,0 +1,15 @@
+{
+  "_说明": "第一视角（头戴/胸带）。镜头一直在动，主信号是声音突变和抖动。",
+  "mode": "pov",
+  "pre": 3.0,
+  "post": 4.0,
+  "min_gap": 12,
+  "threshold_pct": 88,
+  "w_audio": 1.0,
+  "top": 25,
+  "max_total": 240,
+  "min_clip": 2.5,
+  "max_clip": 12,
+  "xfade": 0.25,
+  "fps": 30
+}

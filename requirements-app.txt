@@ -1,0 +1,9 @@
+numpy
+imageio-ffmpeg
+av==19.0.2
+Pillow
+fastapi==0.163.1
+uvicorn==0.54.0
+python-multipart==0.0.33
+lap>=0.5.12
+# 模型环境见 prototype/requirements-models.txt；验证后参考 requirements-lock.txt。

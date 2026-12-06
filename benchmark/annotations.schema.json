@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "选段准确率基准标注",
+  "description": "人工核实的事件时间点，仅用于验证选段质量（召回/误选/边界误差），不参与任何训练。不包含画面、人物或身份信息，只有时间戳与事件类型。",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": ["video", "events"],
+    "properties": {
+      "video": {
+        "type": "string",
+        "description": "素材路径；开源仓库里用 samples/ 下的占位名，实际使用请替换为本地文件"
+      },
+      "note": {"type": "string"},
+      "events": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["t", "type"],
+          "properties": {
+            "t": {"type": "number", "minimum": 0, "description": "事件中心时间（秒）"},
+            "type": {
+              "type": "string",
+              "enum": ["goal", "shot", "save", "dribble", "pass", "tackle", "attack", "celebration"]
+            }
+          }
+        }
+      }
+    }
+  }
+}

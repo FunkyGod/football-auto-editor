@@ -1,0 +1,54 @@
+# 虚拟环境与依赖
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+
+# 模型权重：不入库，按 README 说明自行获取
+models/
+*.pt
+*.pth
+*.onnx
+*.engine
+*.safetensors
+*.bin
+
+# 素材与任务产物：含真实比赛画面，绝不入库
+sample video/
+data/
+tmp/
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.m4v
+*.webm
+*.mts
+*.insv
+*.mp3
+*.m4a
+*.wav
+*.flac
+
+# 运行日志与临时文件
+*.log
+run.log
+*.partial.mp4
+
+# 基准测试：标注脱敏后保留，结果文件不入库
+benchmark/result-*.json
+benchmark/jobs.json
+
+# 编辑器与系统
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# 本地稿件与备份
+opendesign-projects/
+.git-backup/

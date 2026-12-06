@@ -1,0 +1,18 @@
+* text=auto eol=lf
+
+# 中文文档与代码统一 LF，避免跨平台 diff 噪音
+*.md   text eol=lf
+*.py   text eol=lf
+*.json text eol=lf
+*.html text eol=lf
+*.txt  text eol=lf
+
+# Windows 批处理保持 CRLF，否则 cmd 可能解析异常
+*.bat  text eol=crlf
+
+# 二进制与素材（正常情况下不会入库，仅作保险）
+*.mp4  binary
+*.mov  binary
+*.mkv  binary
+*.pt   binary
+*.safetensors binary

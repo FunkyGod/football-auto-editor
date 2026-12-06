@@ -1,0 +1,98 @@
+[
+  {
+    "video": "samples/match_a.mp4",
+    "note": "13 个经抽帧人工确认的事件来源：流水线复核正例逐一人工核实，另抽查 4 个最高活动量未复核窗口未见明显遗漏。未做全片逐段标注，遗漏事件未穷尽，误选率仅供参考。 仅记录事件时间点，不含画面、人物或身份信息。",
+    "events": [
+      {
+        "t": 92.4,
+        "type": "attack"
+      },
+      {
+        "t": 276.4,
+        "type": "dribble"
+      },
+      {
+        "t": 331.6,
+        "type": "attack"
+      },
+      {
+        "t": 455.9,
+        "type": "dribble"
+      },
+      {
+        "t": 827.8,
+        "type": "dribble"
+      },
+      {
+        "t": 1072.0,
+        "type": "attack"
+      },
+      {
+        "t": 1319.2,
+        "type": "attack"
+      },
+      {
+        "t": 1370.2,
+        "type": "attack"
+      },
+      {
+        "t": 1379.9,
+        "type": "attack"
+      },
+      {
+        "t": 1492.7,
+        "type": "dribble"
+      },
+      {
+        "t": 1504.6,
+        "type": "dribble"
+      },
+      {
+        "t": 1531.2,
+        "type": "attack"
+      },
+      {
+        "t": 1620.7,
+        "type": "attack"
+      }
+    ]
+  },
+  {
+    "video": "samples/match_b.mp4",
+    "note": "8 个经抽帧人工确认的进攻事件同样未做全片逐段标注。 仅记录事件时间点，不含画面、人物或身份信息。",
+    "events": [
+      {
+        "t": 35.8,
+        "type": "attack"
+      },
+      {
+        "t": 124.4,
+        "type": "attack"
+      },
+      {
+        "t": 208.7,
+        "type": "attack"
+      },
+      {
+        "t": 788.3,
+        "type": "attack"
+      },
+      {
+        "t": 1021.9,
+        "type": "attack"
+      },
+      {
+        "t": 1206.3,
+        "type": "attack"
+      },
+      {
+        "t": 1267.1,
+        "type": "attack"
+      },
+      {
+        "t": 1381.0,
+        "type": "attack"
+      }
+    ]
+  }
+]
