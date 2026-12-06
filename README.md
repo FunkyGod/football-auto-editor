@@ -70,7 +70,7 @@ python -m tools.hardware_check
 不看配置猜测，用显存增量与 GPU/CPU 耗时对比给证据：
 
 ```
-[PASS] CUDA: torch 2.11.0+cu128 · NVIDIA GeForce RTX 4070 · 12.88 GB · 算力 8.9
+[PASS] CUDA: torch 2.x+cu12x · NVIDIA GPU（12.88 GB 显存）· 算力 8.9
 [PASS] YOLO 检测: device=cuda:0 · 显存增量 0.10 GB · GPU 8 ms/帧 vs CPU 79 ms/帧（10.0x）
 [PASS] Qwen 复核: device=cuda:0 dtype=torch.bfloat16 · 加载占 4.22 GB · 峰值 4.80 GB
 [WARN] 编码器: x264 0.57s/4.63MB · nvenc 0.85s/8.96MB（速度 0.67x，体积 1.94x）
