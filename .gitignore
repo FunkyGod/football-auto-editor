@@ -8,7 +8,9 @@ __pycache__/
 .mypy_cache/
 
 # 模型权重：不入库，按 README 说明自行获取
-models/
+# 保留目录占位，克隆后直接把权重放进去即可
+models/*
+!models/.gitkeep
 *.pt
 *.pth
 *.onnx
