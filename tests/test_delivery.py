@@ -715,7 +715,7 @@ class Branding(unittest.TestCase):
 
     def test_cards_extend_duration_and_keep_audio(self):
         result = media.render(str(self.src), self._clips(), self.root / "with", 30, encoder="x264",
-                              title="周末友谊赛 集锦", subtitle="2026-12-06")
+                              title="示例标题", subtitle="示例副标题")
         self.assertAlmostEqual(result["intro_seconds"], 2.0)
         self.assertAlmostEqual(result["outro_seconds"], 1.6)
         # 片头片尾计入预期时长，校验必须仍然通过
@@ -733,7 +733,7 @@ class Branding(unittest.TestCase):
 
     def test_branding_can_be_disabled(self):
         result = media.render(str(self.src), self._clips(), self.root / "off", 30, encoder="x264",
-                              title="周末友谊赛", branding=False)
+                              title="示例标题", branding=False)
         self.assertEqual(result["intro_seconds"], 0.0)
         self.assertAlmostEqual(result["actual_seconds"], 5.78, delta=.3)
 
@@ -741,7 +741,7 @@ class Branding(unittest.TestCase):
         import numpy as np
         folder = self.root / "text"
         media.render(str(self.src), self._clips(), folder, 30, encoder="x264",
-                     title="周末友谊赛 集锦", quality=False)
+                     title="示例标题", quality=False)
         frame = media.frames_at(str(folder / "highlight.mp4"), [1.0], 640)[0]
         grey = np.asarray(frame.convert("L"), dtype=np.float32)
         self.assertGreater(float((grey > 80).mean()), 0.002, "片头应有可辨识的文字像素")

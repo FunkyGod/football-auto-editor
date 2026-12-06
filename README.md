@@ -85,7 +85,7 @@ python -m football.cli --input "比赛.mp4" --out "data/我的集锦" --target 1
 
 # 多段素材合并 + 竖屏 + 片头 + 背景音乐
 python -m football.cli --input "上半场.mp4" "下半场.mp4" --out "data/整场" `
-    --target 180 --delivery vertical --title "周末友谊赛" --bgm "music.mp3"
+    --target 180 --delivery vertical --title "示例集锦标题" --bgm "music.mp3"
 ```
 
 ## 输出
