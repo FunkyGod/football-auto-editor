@@ -326,6 +326,7 @@ th:nth-child(4){text-align:right}
 .queue-empty{padding:40px 20px;text-align:center;color:var(--dim);font-size:13px}
 .foot{display:flex;gap:14px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--line);
   font-size:11px;color:var(--dim)}
+.ui-version{margin-left:auto;color:var(--accent);font-variant-numeric:tabular-nums}
 
 /* 提示条 */
 .toasts{position:fixed;right:18px;bottom:18px;display:flex;flex-direction:column;gap:8px;
@@ -355,6 +356,13 @@ th:nth-child(4){text-align:right}
   th:nth-child(2),td:nth-child(2){display:none}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.spec-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;
+  margin-top:24px;padding-top:24px;border-top:1px solid var(--line)}
+@media(max-width:760px){.spec-grid{grid-template-columns:1fr}}
+.spec-box{border:1px solid var(--line);border-radius:8px;padding:16px 18px;background:var(--panel)}
+.spec-box h4{font-size:12.5px;font-weight:600;margin-bottom:8px;color:var(--ink-2)}
+.spec-box ul{padding-left:16px;font-size:12px;color:var(--ink-3);line-height:1.75}
 </style>
 </head>
 <body>
@@ -520,8 +528,29 @@ th:nth-child(4){text-align:right}
       <div class="warnbox hidden" id="error" role="alert"></div>
       <div id="jobs"></div>
       <div class="queue-empty" id="emptyQueue">还没有任务，先在左边上传一段录像。</div>
-      <p class="foot"><span>素材与结果保存在本机 data 文件夹</span><span>停止请求在处理阶段或片段边界生效</span></p>
+      <p class="foot"><span>素材与结果保存在本机 data 文件夹</span><span>停止请求在处理阶段或片段边界生效</span><span class="ui-version" id="uiVersion"></span></p>
     </section>
+
+      <div class="spec-grid">
+        <div class="spec-box">
+          <h4>排版规范</h4>
+          <ul>
+            <li>所有间距为 8 的倍数（8 / 16 / 24 / 32）</li>
+            <li>表单标签与控件左边线严格对齐</li>
+            <li>选项按钮等高 56px、按栅格列等宽</li>
+            <li>进度阶段等分五列，与百分比共用基线</li>
+          </ul>
+        </div>
+        <div class="spec-box">
+          <h4>交互与语义</h4>
+          <ul>
+            <li>任务卡片吸附右栏顶部，滚动表单时进度始终可见</li>
+            <li>数值统一 tabular-nums，进度跳动时宽度不变</li>
+            <li>同色系只表同一语义：进行中青、完成绿、失败红</li>
+            <li>窗口窄于 980px 时右栏自动落到表单下方</li>
+          </ul>
+        </div>
+      </div>
   </div>
 </main>
 <div class="toasts" id="toasts"></div>
@@ -1190,6 +1219,15 @@ function refresh(force){
     var box=$('error');box.textContent='读取任务失败：'+e.message;box.classList.remove('hidden');
   }).finally(function(){busy=false});
 }
+
+/* ---------- 界面版本标记：一眼确认跑的是哪一版 ---------- */
+function setUiVersion(){
+  var node=$('uiVersion'); if(!node)return;
+  var d=new Date();
+  var stamp=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  node.textContent='界面 v2 · '+stamp;
+}
+setUiVersion();
 
 /* ---------- 健康状态 ---------- */
 api('/api/health').then(function(h){

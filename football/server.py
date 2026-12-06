@@ -128,7 +128,10 @@ async def local_only(request: Request, call_next):
 
 @app.get("/")
 def index():
-    return FileResponse(ROOT / "football/ui.html")
+    # 界面文件很小且改动频繁：禁掉缓存，避免浏览器继续用旧版
+    return FileResponse(ROOT / "football/ui.html",
+                        headers={"Cache-Control": "no-store, must-revalidate",
+                                 "Pragma": "no-cache"})
 
 
 @app.get("/api/health")
