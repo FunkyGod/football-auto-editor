@@ -1,377 +1,531 @@
 <!doctype html>
-<html lang='zh-CN' data-theme='light'>
+<html lang="zh-CN" data-theme="light">
 <head>
-<meta charset='utf-8'>
-<meta name='viewport' content='width=device-width,initial-scale=1'>
-<title>集锦台 · 本机足球剪辑工作台</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>足球集锦工作台 · 本机剪辑</title>
 <style>
-*{box-sizing:border-box}
-:root{--bg:#f3f6f0;--panel:#ffffff;--panel2:#f1f5ed;--line:#dde5d7;--ink:#16231b;--muted:#5c7365;--dim:#83968a;--accent:#186a4a;--accent-ink:#ffffff;--ok:#1d8a56;--warn:#a97a1c;--bad:#c4483c;--info:#26799b;--bar-a:#7fc0a2;--hero-glow:rgba(24,106,74,.07);--shadow:0 16px 36px -28px rgba(22,48,34,.38);--screen-1:#f6faf4;--screen-2:#e5eee3;--screen-line:rgba(24,106,74,.18);--play-bg:#186a4a;--play-ink:#ffffff;--pctl-bg:#ffffff;--pctl-line:#e6ece1;--pctl-ink:#6d8175;--track-bg:#e7ede3;--ph:#186a4a;--seg-opacity:.62;color-scheme:light}
-[data-theme='dark']{--bg:#0c1310;--panel:#141f19;--panel2:#1a271f;--line:#243529;--ink:#eaf4ec;--muted:#8ba497;--dim:#6d8578;--accent:#c9f24d;--accent-ink:#12200f;--ok:#7ee2a8;--warn:#f5b942;--bad:#ef6b5f;--info:#7cc4e8;--bar-a:rgba(201,242,77,.55);--hero-glow:rgba(201,242,77,.10);--shadow:0 20px 44px -26px rgba(0,0,0,.9);--screen-1:#1d3a29;--screen-2:#0c1611;--screen-line:rgba(201,242,77,.22);--play-bg:#c9f24d;--play-ink:#12200f;--pctl-bg:#101b15;--pctl-line:#1e2c22;--pctl-ink:#a8c2b3;--track-bg:#0a120d;--ph:#ffffff;--seg-opacity:.45;color-scheme:dark}
-html,body{margin:0}
-body{background:radial-gradient(900px 460px at 10% -12%,var(--hero-glow),transparent 62%),var(--bg);color:var(--ink);font:15px/1.6 system-ui,'Microsoft YaHei',sans-serif;-webkit-font-smoothing:antialiased;transition:background-color .2s,color .2s}
-button{font:inherit;color:inherit;cursor:pointer}
-button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* ============================================================
+   严谨版：8px 栅格 / 标签与控件左边线对齐 / 数字用 tabular-nums
+   ============================================================ */
+:root{
+  color-scheme:light dark;
+  --ink:#111827;--ink-2:#374151;--ink-3:#6b7280;--dim:#9ca3af;
+  --line:#e5e7eb;--line-2:#d1d5db;--bg:#f9fafb;--panel:#fff;--panel2:#f3f4f6;
+  --accent:#0f766e;--accent-ink:#fff;--accent-soft:#ccfbf1;
+  --ok:#047857;--warn:#b45309;--bad:#b91c1c;
+  --track-bg:#eef2f1;--pctl-ink:#6b7280;--ph:#dc2626;--seg-opacity:.82;
+}
+[data-theme='dark']{
+  --ink:#e8efec;--ink-2:#c3cfc9;--ink-3:#93a49c;--dim:#6f8079;
+  --line:#26332d;--line-2:#35463d;--bg:#0d1411;--panel:#141d19;--panel2:#1a2521;
+  --accent:#5ec9a4;--accent-ink:#08211a;--accent-soft:#12332a;
+  --ok:#4ade80;--warn:#fbbf24;--bad:#f87171;
+  --track-bg:#1e2b25;--pctl-ink:#93a49c;--ph:#f87171;--seg-opacity:.7;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-font-smoothing:antialiased}
+body{font:14px/1.6 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+     color:var(--ink);background:var(--bg);min-height:100vh}
+main{max-width:1180px;margin:0 auto;padding:0 24px 64px}
 .hidden{display:none!important}
-.top{display:flex;align-items:center;gap:14px;padding:12px 22px;border-bottom:1px solid var(--line);background:color-mix(in oklab,var(--panel) 82%,transparent);backdrop-filter:blur(14px);position:sticky;top:0;z-index:20}
-.brand{display:flex;align-items:center;gap:10px}
-.mark{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:var(--accent);color:var(--accent-ink);font-size:16px;font-weight:700}
-.brand b{display:block;font-size:16px;letter-spacing:.02em;line-height:1.2}
-.brand i{display:block;font-style:normal;font-size:10px;letter-spacing:.22em;color:var(--dim)}
-.health{display:flex;gap:8px;margin-left:6px;flex-wrap:wrap}
-.chip{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:4px 10px;background:var(--panel2)}
-.chip i{width:6px;height:6px;border-radius:50%;background:var(--dim)}
-.chip.ok i{background:var(--ok);box-shadow:0 0 0 3px color-mix(in oklab,var(--ok) 18%,transparent)}
-.chip.miss i{background:var(--bad);box-shadow:0 0 0 3px color-mix(in oklab,var(--bad) 16%,transparent)}
-.topact{margin-left:auto;display:flex;align-items:center;gap:10px}
-.local{font-size:12px;color:var(--muted);border:1px dashed var(--line);border-radius:999px;padding:5px 11px;background:color-mix(in oklab,var(--panel) 60%,transparent)}
-.ibtn{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);font-size:14px}
-.ibtn:hover{color:var(--ink);border-color:color-mix(in oklab,var(--accent) 45%,var(--line))}
-main{max-width:1180px;margin:0 auto;padding:26px 22px 60px}
-.hero{display:flex;align-items:flex-end;gap:28px;flex-wrap:wrap;margin-bottom:22px}
-.hero h1{font-size:clamp(25px,3.1vw,36px);line-height:1.25;margin:0 0 8px;letter-spacing:-.01em}
-.hero p{margin:0;color:var(--muted);max-width:46ch}
-.facts{display:flex;gap:0;margin:0 0 4px auto;padding:0;list-style:none;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel);box-shadow:var(--shadow)}
-.facts li{padding:10px 18px;text-align:center;border-right:1px solid var(--line)}
-.facts li:last-child{border-right:0}
-.facts b{display:block;font-size:18px;line-height:1.2;color:var(--accent)}
-.facts span{font-size:11px;color:var(--dim)}
-.layout{display:grid;grid-template-columns:minmax(330px,400px) minmax(0,1fr);gap:18px;align-items:start}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--shadow)}
-.card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:14px}
-.card-head h2{margin:0;font-size:17px}
-.card-head p{margin:2px 0 0;font-size:12px;color:var(--dim)}
-.stepdot{font-size:11px;color:var(--accent);border:1px solid color-mix(in oklab,var(--accent) 35%,var(--line));border-radius:999px;padding:3px 9px;white-space:nowrap;background:color-mix(in oklab,var(--accent) 7%,transparent)}
-.drop{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center;border:1.5px dashed color-mix(in oklab,var(--accent) 25%,var(--line));border-radius:14px;padding:22px 16px;background:var(--panel2);cursor:pointer;transition:border-color .18s,background .18s}
-.drop:hover,.drop.over{border-color:var(--accent);background:color-mix(in oklab,var(--accent) 7%,var(--panel2))}
-.drop input{position:absolute;inset:0;opacity:0;cursor:pointer}
-.dropicon{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:color-mix(in oklab,var(--accent) 14%,transparent);color:var(--accent);font-size:18px;margin-bottom:4px}
-.drop b{font-size:14px}
-.drop small{font-size:11px;color:var(--dim);max-width:34ch}
-.filecard{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
-.ficon{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:color-mix(in oklab,var(--accent) 14%,transparent);color:var(--accent);font-size:11px;flex:none}
-.fmeta{min-width:0;flex:1}
-.fmeta b{display:block;font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fmeta small{font-size:11px;color:var(--dim)}
-.field{margin-top:16px}
-.flabel{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-bottom:7px}
-.flabel b{color:var(--ink);font-size:13px;font-weight:700}
-.flabel em{margin-left:auto;font-style:normal;font-size:11px;color:var(--dim)}
-.opts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.opts.wrap{display:flex;flex-wrap:wrap;gap:7px}
-.opt{border:1px solid var(--line);background:var(--panel2);border-radius:11px;padding:10px 9px;text-align:left;color:var(--muted);display:flex;flex-direction:column;gap:2px;transition:.16s}
-.opt svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;margin-bottom:3px}
-.opt b{font-size:12.5px;color:var(--ink);font-weight:600;line-height:1.3}
-.opt small{font-size:10.5px;color:var(--dim);line-height:1.35}
-.opt:hover{border-color:color-mix(in oklab,var(--accent) 40%,var(--line));background:var(--panel)}
-.opt.on{border-color:var(--accent);background:color-mix(in oklab,var(--accent) 9%,var(--panel));box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--accent) 40%,transparent)}
+
+/* ---------- 顶栏 56px ---------- */
+.top{display:flex;align-items:center;gap:16px;height:56px;padding:0 24px;
+     background:var(--panel);border-bottom:1px solid var(--line);
+     position:sticky;top:0;z-index:20}
+.brand{display:flex;align-items:center;gap:8px}
+.brand .mark{color:var(--accent);font-size:16px;line-height:1}
+.brand span{display:flex;flex-direction:column;line-height:1.2}
+.brand b{font-size:15px;font-weight:650;letter-spacing:-.01em}
+.brand i{font-style:normal;font-size:9.5px;letter-spacing:.12em;color:var(--dim)}
+.health{display:flex;gap:8px;margin-left:auto}
+.chip{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;
+      border:1px solid var(--line);border-radius:6px;font-size:12px;color:var(--ink-3);
+      background:var(--panel)}
+.chip i{width:6px;height:6px;border-radius:50%;background:var(--dim);flex:none}
+.chip.ok i{background:var(--ok)}
+.chip.miss i{background:var(--bad)}
+.chip.miss{color:var(--bad);border-color:color-mix(in oklab,var(--bad) 30%,var(--line))}
+.topact{display:flex;align-items:center;gap:10px}
+.local{font-size:12px;color:var(--dim);white-space:nowrap}
+.ibtn{appearance:none;border:1px solid var(--line-2);background:var(--panel);
+      border-radius:6px;width:28px;height:28px;cursor:pointer;color:var(--ink-3);
+      font-size:13px;line-height:1;flex:none}
+.ibtn:hover{border-color:var(--accent);color:var(--accent)}
+
+/* ---------- 页头 ---------- */
+.hero{padding:40px 0 32px;border-bottom:1px solid var(--line);margin-bottom:0}
+.hero h1{font-size:24px;font-weight:650;letter-spacing:-.02em;margin-bottom:8px}
+.hero p{color:var(--ink-3);font-size:14px;max-width:64ch}
+.facts{display:flex;gap:32px;margin-top:24px;list-style:none;flex-wrap:wrap}
+.facts li{display:flex;flex-direction:column;gap:2px}
+.facts b{font-size:18px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.facts span{font-size:12px;color:var(--dim)}
+
+/* ---------- 双栏：表单 1.6fr / 队列 1fr ---------- */
+.layout{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(340px,1fr);
+        gap:32px;padding:32px 0;align-items:start}
+@media(max-width:980px){.layout{grid-template-columns:minmax(0,1fr);gap:24px}}
+
+/* ---------- 卡片 ---------- */
+.card,.queue{background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.card{padding:0}
+.card-head{display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+           padding:16px 20px;border-bottom:1px solid var(--line)}
+.card-head h2{font-size:14px;font-weight:600}
+.card-head p{font-size:12px;color:var(--dim);margin-top:2px}
+.stepdot{font-size:11px;color:var(--dim);border:1px solid var(--line);
+         border-radius:5px;padding:2px 8px;white-space:nowrap}
+.card-head~.drop{margin:20px}
+.card>.drop,.card>.filecard,.card>.field,.card>.submit{margin-left:20px;margin-right:20px}
+.card>.drop{margin-top:20px}
+
+/* ---------- 字段：严格左对齐 ---------- */
+.field{margin-bottom:24px}
+.field:first-of-type{margin-top:20px}
+.flabel{display:flex;align-items:baseline;gap:8px;font-size:13px;font-weight:550;
+        color:var(--ink-2);margin-bottom:8px}
+.flabel em{font-style:normal;font-size:12px;font-weight:400;color:var(--accent);white-space:nowrap}
+.flabel b{font-size:13px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+.inline-num{display:inline-flex;align-items:center;gap:4px;margin-left:auto;font-size:12px;color:var(--dim)}
+.inline-num input{width:72px;height:28px;padding:0 8px;font-size:12px;text-align:right}
+.hint{font-size:12px;color:var(--dim);margin-top:8px;line-height:1.5}
+
+/* ---------- 选项：等高、等宽 ---------- */
+.opts{display:grid;gap:8px;grid-template-columns:repeat(3,1fr)}
+.opts.wrap{grid-template-columns:repeat(4,1fr)}
+.opts.small{grid-template-columns:repeat(3,1fr)}
+.opts[data-group='style']{grid-template-columns:repeat(4,1fr)}
+.opts[data-group='mode']{grid-template-columns:repeat(3,1fr)}
+.opts[data-group='pref']{grid-template-columns:repeat(3,1fr)}
+.opts[data-group='deliv']{grid-template-columns:repeat(3,1fr)}
+@media(max-width:760px){
+  .opts,.opts.wrap,.opts.small,.opts[data-group]{grid-template-columns:repeat(2,1fr)}
+}
+.opt{min-width:0;overflow-wrap:anywhere;appearance:none;border:1px solid var(--line-2);background:var(--panel);
+     border-radius:8px;padding:10px 12px;text-align:left;cursor:pointer;
+     display:flex;flex-direction:column;gap:2px;min-height:56px;
+     transition:border-color .12s,background .12s}
+.opt:hover{border-color:var(--dim);background:var(--panel2)}
+.opt.on{border-color:var(--accent);background:var(--accent-soft);
+        box-shadow:inset 0 0 0 1px var(--accent)}
+.opt b{font-size:13px;font-weight:600;color:var(--ink)}
+.opt small{font-size:11.5px;color:var(--ink-3);line-height:1.4}
+.opt.on b{color:var(--accent)}
+.opt svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;
+         stroke-linecap:round;color:var(--ink-3);margin-bottom:2px}
 .opt.on svg{color:var(--accent)}
-.opts.wrap .opt{flex:1 1 auto;flex-direction:row;align-items:center;justify-content:center;padding:8px 12px;font-size:12.5px;color:var(--ink)}
-.opts.small .opt{padding:8px 9px}
-.opts.small .opt b{font-size:12px}
-input[type='range']{width:100%;-webkit-appearance:none;appearance:none;height:5px;border-radius:99px;background:color-mix(in oklab,var(--accent) 18%,var(--line));outline:none}
-input[type='range']::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;background:var(--accent);border:3px solid var(--panel);box-shadow:0 0 0 1px var(--accent)}
-input[type='range']::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--accent);border:3px solid var(--panel)}
-.presets{display:flex;gap:6px;margin-top:9px}
-.presets button{flex:1;border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:8px;padding:5px 0;font-size:12px}
-.presets button.on{border-color:var(--accent);color:var(--accent);background:color-mix(in oklab,var(--accent) 9%,var(--panel));font-weight:600}
-.hint{margin:7px 0 0;font-size:11px;color:var(--dim)}
-.inline-num{display:flex;align-items:center;gap:4px;margin-left:auto;font-size:11px;color:var(--dim)}
-.inline-num input{width:58px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:7px;padding:3px 6px;font:inherit;font-size:12px;text-align:right;font-variant-numeric:tabular-nums}
-.adv{margin-top:16px;border:1px solid var(--line);border-radius:12px;background:var(--panel2)}
-.adv summary{cursor:pointer;padding:11px 13px;font-size:13px;list-style:none;display:flex;align-items:center;gap:8px}
-.adv summary::-webkit-details-marker{display:none}
-.adv summary::before{content:'▸';color:var(--dim);font-size:11px;transition:transform .15s}
-.adv[open] summary::before{transform:rotate(90deg)}
-.adv summary span{margin-left:auto;font-size:11px;color:var(--dim)}
-.adv-body{padding:0 13px 13px}
-.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.field.num-field .num{display:flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:5px 9px}
-.num-field .num input{width:100%;border:0;background:transparent;color:var(--ink);font:inherit;outline:none}
+
+/* ---------- 输入 ---------- */
+input[type=text],input[type=number]{width:100%;height:38px;padding:0 12px;
+  font:inherit;font-size:13.5px;border:1px solid var(--line-2);border-radius:8px;
+  background:var(--panel);color:var(--ink);font-variant-numeric:tabular-nums}
+input[type=text]:focus,input[type=number]:focus{outline:none;border-color:var(--accent)}
+input::placeholder{color:var(--dim)}
+input[type=range]{width:100%;accent-color:var(--accent);height:38px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:620px){.two{grid-template-columns:1fr}}
+.num-field .num{display:flex;align-items:center;gap:6px}
+.num-field .num input{height:38px}
 .num-field .num span{font-size:12px;color:var(--dim)}
-.switch{display:flex;align-items:center;gap:10px;margin-top:12px;cursor:pointer}
-.switch input{position:absolute;opacity:0;pointer-events:none}
-.knob{position:relative;flex:none;width:38px;height:21px;border-radius:99px;background:color-mix(in oklab,var(--dim) 35%,var(--line));transition:.18s}
-.knob::after{content:'';position:absolute;top:3px;left:3px;width:15px;height:15px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:.18s}
-.switch input:checked+.knob{background:var(--accent)}
-.switch input:checked+.knob::after{left:20px}
-.switch b{display:block;font-size:12.5px;font-weight:600}
-.switch small{display:block;font-size:11px;color:var(--dim);line-height:1.3}
-.submit{display:flex;align-items:center;gap:14px;margin-top:18px;flex-wrap:wrap}
-.primary{border:0;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:14.5px;padding:12px 24px;box-shadow:0 12px 24px -16px color-mix(in oklab,var(--accent) 90%,transparent);transition:.18s}
-.primary:hover{filter:brightness(1.08)}
-.primary:disabled{opacity:.65;cursor:progress}
-.bar{position:relative}
-.barpct{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.3px}
-.sub-note b{display:block;font-size:12px;color:var(--muted)}
-.sub-note small{font-size:11px;color:var(--dim)}
-.queue{min-width:0}
-.qhead{display:flex;align-items:center;gap:12px;margin-bottom:12px;flex-wrap:wrap}
-.qhead h2{margin:0;font-size:18px}
-.tabs{display:flex;gap:5px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:3px;flex-wrap:wrap}
-.tabs button{border:0;background:transparent;color:var(--muted);font-size:12px;border-radius:7px;padding:5px 10px}
-.tabs button b{font-weight:600;color:var(--dim);margin-left:4px;font-size:11px}
-.tabs button.on{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(22,48,34,.10)}
-.updated{margin-left:auto;font-size:10.5px;color:var(--dim)}
-.job{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;animation:rise .3s ease;box-shadow:0 10px 26px -26px rgba(22,48,34,.5)}
-@keyframes rise{from{opacity:0;transform:translateY(6px)}}
-.jhead{display:flex;align-items:flex-start;gap:10px}
-.jtitle h3{margin:0;font-size:14.5px;font-weight:600;overflow-wrap:anywhere}
-.meta{font-size:11.5px;color:var(--dim);margin-top:2px}
-.pill{margin-left:auto;flex:none;font-size:11px;border-radius:999px;padding:4px 10px;font-weight:600}
-.pill.running{background:color-mix(in oklab,var(--info) 14%,transparent);color:var(--info)}
-.pill.ok{background:color-mix(in oklab,var(--ok) 13%,transparent);color:var(--ok)}
-.pill.bad{background:color-mix(in oklab,var(--bad) 12%,transparent);color:var(--bad)}
-.pill.empty{background:color-mix(in oklab,var(--warn) 16%,transparent);color:var(--warn)}
-.steps{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 9px}
-.steps span{font-size:11px;color:var(--dim);padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:var(--panel)}
-.steps .done{color:var(--muted);border-color:color-mix(in oklab,var(--ok) 30%,var(--line))}
-.steps .done::before{content:'✓ ';color:var(--ok)}
-.steps .active{color:var(--accent);border-color:color-mix(in oklab,var(--accent) 55%,var(--line));background:color-mix(in oklab,var(--accent) 8%,var(--panel));font-weight:600}
-.steps .active::before{content:'● ';font-size:8px;vertical-align:middle}
-.steps .failed{color:var(--bad);border-color:color-mix(in oklab,var(--bad) 45%,var(--line));background:color-mix(in oklab,var(--bad) 7%,var(--panel));font-weight:600}
-.steps .failed::before{content:'✕ ';font-size:10px}
-.bar{height:6px;border-radius:99px;background:color-mix(in oklab,var(--accent) 10%,var(--panel2));overflow:hidden;border:1px solid var(--line)}
-.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--bar-a),var(--accent));transition:width .4s}
-.bar.bad i{background:color-mix(in oklab,var(--bad) 60%,transparent)}
-.jrow{display:flex;align-items:center;gap:12px;margin-top:9px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
-.jrow .msg{color:var(--ink)}
-.jrow .num{margin-left:auto;color:var(--dim);font-variant-numeric:tabular-nums}
-.ghost{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:6px 13px;font-size:12px;color:var(--muted)}
+
+/* ---------- 时长预设 ---------- */
+.presets{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+.presets button{appearance:none;border:1px solid var(--line-2);background:var(--panel);
+  border-radius:6px;padding:4px 10px;font-size:12px;color:var(--ink-3);cursor:pointer;
+  font-variant-numeric:tabular-nums}
+.presets button.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+
+/* ---------- 开关 ---------- */
+.switch{display:flex;align-items:flex-start;gap:10px;padding:10px 0;cursor:pointer}
+.switch input{appearance:none;width:36px;height:20px;border-radius:10px;
+  background:var(--line-2);position:relative;flex:none;cursor:pointer;margin-top:2px}
+[data-theme='dark'] .switch input{background:#3a4a43}
+.switch input::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;
+  border-radius:50%;background:#fff;transition:transform .15s}
+.switch input:checked{background:var(--accent)}
+.switch input:checked::after{transform:translateX(16px)}
+.switch span:last-child{display:flex;flex-direction:column;gap:1px}
+.switch b{font-size:13px;font-weight:550;color:var(--ink-2)}
+.switch small{font-size:11.5px;color:var(--dim);line-height:1.45}
+
+/* ---------- 折叠区 ---------- */
+details.adv{border:1px solid var(--line);border-radius:8px;margin:0 0 24px}
+details.adv summary{padding:12px 16px;font-size:13px;font-weight:550;color:var(--ink-2);
+  cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:8px}
+details.adv summary::-webkit-details-marker{display:none}
+details.adv summary span{font-size:11.5px;color:var(--dim);font-weight:400}
+details.adv summary::after{content:"+";color:var(--dim);font-weight:400}
+details.adv[open] summary::after{content:"−"}
+.adv-body{padding:0 16px 16px}
+.adv-body .field:first-child{margin-top:0}
+
+/* ---------- 拖放 ---------- */
+.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;
+  border:1.5px dashed var(--line-2);border-radius:10px;padding:28px 20px;cursor:pointer;
+  text-align:center;background:var(--bg);transition:border-color .12s,background .12s}
+.drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.drop b{font-size:14px;font-weight:600}
+.drop small{font-size:12px;color:var(--ink-3);line-height:1.5;max-width:46ch}
+.drop input{display:none}
+.drop .dropicon{font-size:16px;color:var(--accent);line-height:1}
+.drop.compact{padding:16px;gap:4px}
+.drop.compact b{font-size:12.5px;font-weight:550}
+.drop.compact small{font-size:11.5px}
+
+/* ---------- 文件卡 ---------- */
+.filecard{display:flex;align-items:center;gap:12px;padding:12px 14px;
+  border:1px solid var(--line);border-radius:8px;background:var(--bg);margin-bottom:24px}
+.filecard .ficon{color:var(--accent);font-size:12px}
+.filecard .fmeta{flex:1;min-width:0}
+.filecard .fmeta b{display:block;font-size:13px;font-weight:550;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+.filecard .fmeta small{font-size:11.5px;color:var(--dim);font-variant-numeric:tabular-nums}
+
+/* ---------- 提交 ---------- */
+.submit{display:flex;align-items:center;gap:16px;padding:20px 0 20px;
+  border-top:1px solid var(--line);flex-wrap:wrap}
+.primary{appearance:none;border:0;border-radius:8px;height:42px;padding:0 24px;
+  background:var(--accent);color:var(--accent-ink);font:inherit;font-size:14px;
+  font-weight:600;cursor:pointer}
+.primary:disabled{opacity:.5;cursor:progress}
+.sub-note{display:flex;flex-direction:column;gap:1px}
+.sub-note b{font-size:12px;color:var(--ink-2);font-weight:550;font-variant-numeric:tabular-nums}
+.sub-note small{font-size:11.5px;color:var(--dim)}
+
+/* ============================================================
+   任务队列（JS 动态生成，class 必须齐全）
+   ============================================================ */
+.queue{padding:0;overflow:hidden;min-height:200px}
+.qhead{display:flex;align-items:center;gap:12px;padding:14px 16px;
+       border-bottom:1px solid var(--line);flex-wrap:wrap}
+.qhead h2{font-size:13px;font-weight:600}
+.tabs{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+.tabs button{appearance:none;border:1px solid transparent;background:transparent;
+  border-radius:6px;padding:3px 8px;font-size:11.5px;color:var(--ink-3);cursor:pointer;
+  font-variant-numeric:tabular-nums}
+.tabs button b{font-weight:600}
+.tabs button.on{background:var(--accent-soft);color:var(--accent);
+  border-color:color-mix(in oklab,var(--accent) 30%,transparent)}
+.updated{font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
+
+/* 任务卡 */
+#jobs{display:flex;flex-direction:column}
+.job{padding:14px 16px;border-bottom:1px solid var(--line)}
+.job:last-child{border-bottom:0}
+.jhead{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px}
+.jtitle{flex:1;min-width:0}
+.jtitle h3{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;
+  white-space:nowrap}
+.jtitle .meta{font-size:11px;color:var(--dim);margin-top:1px;
+  font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill{font-size:10.5px;font-weight:600;padding:2px 8px;border-radius:4px;white-space:nowrap;flex:none}
+.pill.running{background:var(--accent-soft);color:var(--accent)}
+.pill.ok{background:color-mix(in oklab,var(--ok) 15%,transparent);color:var(--ok)}
+.pill.empty{background:var(--panel2);color:var(--ink-3)}
+.pill.bad{background:color-mix(in oklab,var(--bad) 14%,transparent);color:var(--bad)}
+
+/* 阶段条：等分五列 */
+.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-bottom:10px}
+.steps span{font-size:10px;color:var(--dim);text-align:center;padding:4px 0;
+  border-top:2px solid var(--line);transition:color .15s,border-color .15s}
+.steps span.done{color:var(--ink-3);border-color:var(--line-2)}
+.steps span.active{color:var(--accent);border-color:var(--accent);font-weight:600}
+.steps span.failed{color:var(--bad);border-color:var(--bad);font-weight:600}
+
+/* 进度条 */
+.bar{position:relative;height:6px;background:var(--panel2);border-radius:3px;
+  overflow:hidden;margin-bottom:8px}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--accent);border-radius:3px;
+  transition:width .3s}
+.bar.bad i{background:var(--bad)}
+.barpct{position:absolute;right:0;top:-18px;font-size:10.5px;font-weight:600;
+  color:var(--ink-3);font-variant-numeric:tabular-nums}
+
+/* 行：消息 + 数字 + 控制 */
+.jrow{display:flex;align-items:baseline;gap:8px;font-size:11.5px;color:var(--dim)}
+.jrow .msg{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.jrow .num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.jrow button{margin-left:8px}
+.ghost{appearance:none;border:1px solid var(--line-2);background:var(--panel);
+  border-radius:6px;padding:4px 10px;font-size:11.5px;color:var(--ink-3);cursor:pointer}
 .ghost:hover{border-color:var(--bad);color:var(--bad)}
-.ghost.sm{padding:4px 11px;font-size:11.5px}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.chips:empty{display:none}
-.chips span{font-size:11px;color:var(--muted);background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:3px 8px}
-.player{margin-top:14px;border:1px solid var(--line);border-radius:13px;overflow:hidden;background:var(--pctl-bg)}
-.player video{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;max-height:460px;background:#0d1512}
-.pctl{display:flex;align-items:center;gap:10px;padding:9px 11px;background:var(--pctl-bg);border-top:1px solid var(--pctl-line)}
-.pctl .ibtn{width:28px;height:28px;background:transparent;border-color:var(--line);color:var(--pctl-ink)}
-.time{font-size:11px;color:var(--pctl-ink);white-space:nowrap;font-variant-numeric:tabular-nums}
-.track{position:relative;display:flex;gap:2px;height:22px;flex:1;border-radius:7px;overflow:hidden;background:var(--track-bg);min-width:60px;cursor:pointer;box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--ink) 6%,transparent)}
+.ghost.sm{padding:3px 8px;font-size:11px}
+
+/* 配置标签 */
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chips span{font-size:10.5px;color:var(--ink-3);background:var(--panel2);
+  border-radius:4px;padding:1px 7px;font-variant-numeric:tabular-nums}
+
+/* 结果区 */
+.body{margin-top:10px}
+.player{margin-bottom:12px}
+.player video{width:100%;max-height:300px;border-radius:8px;background:#000;display:block}
+.pctl{display:flex;align-items:center;gap:10px;margin-top:8px}
+.pctl .time{font-size:11px;color:var(--pctl-ink);white-space:nowrap;
+  font-variant-numeric:tabular-nums}
+.track{position:relative;display:flex;gap:2px;height:22px;flex:1;min-width:60px;
+  border-radius:6px;overflow:hidden;background:var(--track-bg);cursor:pointer;
+  box-shadow:inset 0 0 0 1px color-mix(in oklab,var(--ink) 6%,transparent)}
 .track i{display:block;height:100%;opacity:var(--seg-opacity);transition:opacity .18s}
 .track i.on{opacity:1}
-.track .ph{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ph);pointer-events:none;border-radius:2px;box-shadow:0 0 0 1px color-mix(in oklab,var(--panel) 70%,transparent)}
-[data-theme='dark'] .track .ph{box-shadow:0 0 6px rgba(255,255,255,.7)}
-.seglabel{font-size:10.5px;color:var(--pctl-ink);white-space:nowrap}
-.tablewrap{margin-top:12px;border:1px solid var(--line);border-radius:12px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+.track .ph{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ph);
+  pointer-events:none;border-radius:2px}
+.seglabel{font-size:10.5px;color:var(--pctl-ink);white-space:nowrap;
+  font-variant-numeric:tabular-nums}
+
+/* 分段表 */
+.tablewrap{margin-top:12px;border:1px solid var(--line);border-radius:8px;
+  overflow-x:auto;overflow-y:hidden}
 table{width:100%;border-collapse:collapse;font-size:12px}
 th,td{padding:7px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
 th{background:var(--panel2);color:var(--dim);font-size:10.5px;font-weight:600;letter-spacing:.03em}
 tbody tr{cursor:pointer}
 tbody tr:hover{background:var(--panel2)}
-tbody tr.on{background:color-mix(in oklab,var(--accent) 10%,var(--panel));box-shadow:inset 3px 0 0 var(--accent)}
+tbody tr.on{background:color-mix(in oklab,var(--accent) 10%,var(--panel));
+  box-shadow:inset 3px 0 0 var(--accent)}
 tr:last-child td{border-bottom:0}
-td.num{color:var(--muted);font-variant-numeric:tabular-nums}
-.tag{display:inline-block;font-size:10.5px;border-radius:5px;padding:1px 7px}
+td.num{color:var(--ink-3);font-variant-numeric:tabular-nums;text-align:right}
+th:nth-child(4){text-align:right}
+.tag{display:inline-block;font-size:10.5px;border-radius:4px;padding:1px 7px}
 .tag.ai{color:var(--ok);background:color-mix(in oklab,var(--ok) 12%,transparent)}
 .tag.rule{color:var(--dim);background:var(--panel2);border:1px solid var(--line)}
+
+/* 下载与报告 */
 .dl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
 .dl-label{font-size:11px;color:var(--dim);letter-spacing:.05em}
-.dl a{font-size:11.5px;color:var(--muted);text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:4px 10px;background:var(--panel2)}
-.dl a:hover{color:var(--accent);border-color:color-mix(in oklab,var(--accent) 45%,var(--line));background:var(--panel)}
-.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:10px;margin-top:4px}
-.kv div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
-.kv b{display:block;font-size:15px;line-height:1.3;font-variant-numeric:tabular-nums;color:var(--accent)}
+.dl a{font-size:11.5px;color:var(--ink-3);text-decoration:none;border:1px solid var(--line);
+  border-radius:6px;padding:4px 10px;background:var(--panel2)}
+.dl a:hover{color:var(--accent);border-color:var(--accent);background:var(--panel)}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:10px}
+.kv div{background:var(--panel2);border-radius:8px;padding:8px 10px}
+.kv b{display:block;font-size:15px;line-height:1.3;font-variant-numeric:tabular-nums;
+  color:var(--accent)}
 .kv span{font-size:10.5px;color:var(--dim)}
 .report-sec{margin-top:12px}
 .report-sec>b{display:block;font-size:11px;color:var(--dim);margin-bottom:3px}
-.report-sec ul{margin:0;padding-left:18px;font-size:11.5px;color:var(--muted)}
+.report-sec ul{padding-left:18px;font-size:11.5px;color:var(--ink-3)}
 .report-sec ul li{margin:2px 0}
-.warnbox{display:flex;gap:9px;align-items:flex-start;margin-top:12px;border:1px solid color-mix(in oklab,var(--bad) 28%,var(--line));background:color-mix(in oklab,var(--bad) 6%,transparent);border-radius:11px;padding:10px 12px;font-size:12px;color:var(--muted)}
-.warnbox.info{border-color:color-mix(in oklab,var(--warn) 32%,var(--line));background:color-mix(in oklab,var(--warn) 7%,transparent)}
+
+/* 警告与恢复 */
+.warnbox{display:flex;gap:9px;align-items:flex-start;margin-top:12px;
+  border:1px solid color-mix(in oklab,var(--bad) 28%,var(--line));
+  background:color-mix(in oklab,var(--bad) 6%,transparent);border-radius:8px;
+  padding:10px 12px;font-size:12px;color:var(--ink-3)}
+.warnbox.info{border-color:color-mix(in oklab,var(--warn) 32%,var(--line));
+  background:color-mix(in oklab,var(--warn) 7%,transparent)}
 .warnbox b{color:var(--ink)}
 .warnbox div{min-width:0;overflow-wrap:anywhere}
 .resume-row{display:flex;gap:9px;align-items:center;margin-top:12px;flex-wrap:wrap}
-.mini{border:0;border-radius:9px;background:var(--accent);color:var(--accent-ink);font-size:12px;font-weight:600;padding:7px 16px}
-.linky{font-size:12px;color:var(--muted);text-decoration:none;border-bottom:1px dashed var(--line);padding-bottom:1px}
-.queue-empty{border:1px dashed var(--line);border-radius:14px;padding:26px;text-align:center;color:var(--dim);font-size:13px}
-.foot{margin-top:22px;font-size:11.5px;color:var(--dim);display:flex;gap:14px;flex-wrap:wrap}
-.toasts{position:fixed;right:18px;bottom:18px;display:flex;flex-direction:column;gap:8px;z-index:60;pointer-events:none}
-.toast{font-size:12.5px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:9px;padding:9px 14px;box-shadow:0 12px 30px -18px rgba(22,48,34,.55);animation:rise .2s ease;max-width:min(380px,84vw)}
+.mini{appearance:none;border:0;border-radius:6px;background:var(--accent);
+  color:var(--accent-ink);font-size:12px;font-weight:600;padding:7px 16px;cursor:pointer}
+.mini:disabled{opacity:.5}
+.linky{font-size:12px;color:var(--ink-3);text-decoration:none;
+  border-bottom:1px dashed var(--line-2);padding-bottom:1px}
+.queue-empty{padding:40px 20px;text-align:center;color:var(--dim);font-size:13px}
+.foot{display:flex;gap:14px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid var(--line);
+  font-size:11px;color:var(--dim)}
+
+/* 提示条 */
+.toasts{position:fixed;right:18px;bottom:18px;display:flex;flex-direction:column;gap:8px;
+  z-index:60;pointer-events:none}
+.toast{font-size:12.5px;background:var(--panel);border:1px solid var(--line);
+  border-left:3px solid var(--accent);border-radius:8px;padding:9px 14px;
+  box-shadow:0 12px 30px -18px rgba(15,23,42,.5);max-width:min(380px,84vw)}
 .toast.bad{border-left-color:var(--bad)}
-@media(max-width:980px){.layout{grid-template-columns:minmax(0,1fr)}.hero .facts{margin-left:0}.top{flex-wrap:wrap}.local{display:none}}
-@media(max-width:620px){main{padding:18px 13px 48px}.card,.job{padding:14px}.opts{grid-template-columns:repeat(3,1fr)}.facts{width:100%}.facts li{flex:1;padding:9px 8px}.hero h1{font-size:23px}.jrow .num{margin-left:0;width:100%}th,td{padding:6px 8px}th:nth-child(2),td:nth-child(2){display:none}}
+
+@media(max-width:620px){
+  main{padding:0 14px 48px}
+  .top{padding:0 14px;gap:8px}
+  .local{display:none}
+  /* 顶栏只留状态圆点，文字会在 375px 下溢出 */
+  .chip{padding:0 8px;width:26px;justify-content:center;overflow:hidden;white-space:nowrap}
+  .chip i{margin:0}
+  .chip{font-size:0}
+  .brand i{display:none}
+  .drop{padding:22px 14px}
+  .drop small,.hero p{max-width:100%}
+  .card>.drop,.card>.filecard,.card>.field,.card>.submit{margin-left:14px;margin-right:14px}
+  .card>.drop{margin-top:14px}
+  .hero{padding:28px 0 24px}
+  .hero h1{font-size:21px}
+  .facts{gap:16px 24px;flex-wrap:wrap;display:grid;grid-template-columns:repeat(2,1fr)}
+  th,td{padding:6px 8px}
+  th:nth-child(2),td:nth-child(2){display:none}
+}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<header class='top'>
-  <div class='brand'><span class='mark'>◈</span><span><b>集锦台</b><i>HIGHLIGHT DESK</i></span></div>
-  <div class='health'>
-    <span class='chip' id='healthDetect'><i></i>检测模型</span>
-    <span class='chip' id='healthReview'><i></i>复核模型</span>
+<header class="top">
+  <div class="brand"><span class="mark">◈</span><span><b>足球集锦工作台</b><i>HIGHLIGHT DESK</i></span></div>
+  <div class="health">
+    <span class="chip" id="healthDetect"><i></i>检测模型</span>
+    <span class="chip" id="healthReview"><i></i>复核模型</span>
   </div>
-  <div class='topact'>
-    <span class='local'>视频不出这台电脑</span>
-    <button class='ibtn' id='theme' type='button' aria-label='切换明暗'>◐</button>
+  <div class="topact">
+    <span class="local">视频不出这台电脑</span>
+    <button class="ibtn" id="theme" type="button" aria-label="切换明暗">◐</button>
   </div>
 </header>
 <main>
-  <section class='hero'>
-    <div>
-      <h1>把场边录像，剪成能发的集锦</h1>
-      <p>场边固定机位与个人第一视角都支持；自动分析、保留原声，素材与成片只留在本机。</p>
-    </div>
-    <ul class='facts'>
-      <li><b>7</b><span>种常见格式</span></li>
-      <li><b>0</b><span>上传到云端</span></li>
-      <li><b>可恢复</b><span>中断不丢进度</span></li>
+  <section class="hero">
+    <h1>把一场比赛，剪成能直接发的集锦</h1>
+    <p>上传一段或多段录像，自动选出精彩片段、帧级精剪、按动作强度安排镜头切换，输出符合分享平台规范的成片。全部计算在本机完成。</p>
+    <ul class="facts">
+      <li><b>7</b><span>种输入格式</span></li>
+      <li><b>≤8</b><span>段素材合并</span></li>
+      <li><b>0.08–0.22s</b><span>自适应过渡</span></li>
+      <li><b>−16 LUFS</b><span>输出响度</span></li>
     </ul>
   </section>
-  <div class='layout'>
-    <section class='card builder' aria-label='新建任务'>
-      <div class='card-head'><div><h2>新建任务</h2><p>选录像 · 定偏好 · 开始生成</p></div><span class='stepdot'>本机处理</span></div>
-      <label class='drop' id='drop'>
-        <input type='file' id='file' multiple accept='.mp4,.mov,.mkv,.avi,.m4v,.webm,.mts'>
-        <span class='dropicon'>↑</span>
-        <b>拖入一段或多段录像，或点击选择</b>
-        <small>可多选：多个素材会分别分析后合成一个集锦，按选择顺序排列<br>mp4 · mov · mkv · avi · m4v · webm · mts；影石原始格式与 360° 视频请先导出</small>
+  <div class="layout">
+    <section class="card builder" aria-label="新建任务">
+      <div class="card-head"><div><h2>新建任务</h2><p>选择素材 → 设定风格 → 开始生成</p></div><span class="stepdot">本机处理</span></div>
+
+      <label class="drop" id="drop">
+        <input type="file" id="file" multiple accept=".mp4,.mov,.mkv,.avi,.m4v,.webm,.mts">
+        <span class="dropicon">↑</span>
+        <b>拖入录像，或点击选择</b>
+        <small>可多选，按选择顺序合并为一部集锦。mp4 · mov · mkv · avi · m4v · webm · mts<br>影石原始格式与 360° 视频请先导出为平面视频</small>
       </label>
-      <div class='filecard hidden' id='filecard'>
-        <span class='ficon'>▶</span>
-        <div class='fmeta'><b id='fname'>—</b><small id='fsize'></small></div>
-        <button type='button' class='ibtn' id='clearfile' aria-label='移除文件'>✕</button>
+      <div class="filecard hidden" id="filecard">
+        <span class="ficon">▶</span>
+        <div class="fmeta"><b id="fname">—</b><small id="fsize"></small></div>
+        <button type="button" class="ibtn" id="clearfile" aria-label="移除文件">✕</button>
       </div>
 
-      <div class='field'>
-        <div class='flabel'>剪辑风格<em id='styleHint'>标准集锦</em></div>
-        <div class='opts wrap style-presets' data-group='style'>
-          <button type='button' class='opt' data-v='quick' data-hint='快速预览'
-                  data-target='60' data-budget='40' data-max='12'>
-            <b>快速预览</b><small>1 分 · 最快出片</small>
-          </button>
-          <button type='button' class='opt on' data-v='standard' data-hint='标准集锦'
-                  data-target='120' data-budget='60' data-max='20'>
-            <b>标准集锦</b><small>2 分 · 推荐</small>
-          </button>
-          <button type='button' class='opt' data-v='quality' data-hint='高质量'
-                  data-target='180' data-budget='120' data-max='25'>
-            <b>高质量</b><small>3 分 · 覆盖更全</small>
-          </button>
-          <button type='button' class='opt' data-v='social' data-hint='社媒短版'
-                  data-target='45' data-budget='60' data-max='10'>
-            <b>社媒短版</b><small>45 秒 · 节奏紧凑</small>
-          </button>
+      <div class="field">
+        <div class="flabel">剪辑风格<em id="styleHint">标准集锦</em></div>
+        <div class="opts" data-group="style">
+          <button type="button" class="opt" data-v="quick" data-hint="快速预览" data-target="60" data-budget="40" data-max="12"><b>快速预览</b><small>1 分 · 最快</small></button>
+          <button type="button" class="opt on" data-v="standard" data-hint="标准集锦" data-target="120" data-budget="60" data-max="20"><b>标准集锦</b><small>2 分 · 推荐</small></button>
+          <button type="button" class="opt" data-v="quality" data-hint="高质量" data-target="180" data-budget="120" data-max="25"><b>高质量</b><small>3 分 · 更全</small></button>
+          <button type="button" class="opt" data-v="social" data-hint="社媒短版" data-target="45" data-budget="60" data-max="10"><b>社媒短版</b><small>45 秒 · 紧凑</small></button>
         </div>
-        <p class='hint'>选风格会同时设定时长、复核精细度与单段长度，仍可在下面微调。</p>
+        <p class="hint">选风格会同时设定时长、复核精细度与单段长度，下面仍可微调。</p>
       </div>
 
-      <div class='field'>
-        <div class='flabel'>片头标题<em id='titleHint'>可留空</em></div>
-        <input id='title' type='text' maxlength='40' placeholder='例如：本场精彩集锦'
-               aria-label='片头标题'>
-        <label class='switch'><input type='checkbox' id='branding' checked><span class='knob'></span><span><b>加片头片尾卡</b><small>2 秒标题卡 + 1.6 秒结尾卡，黑底白字淡入淡出</small></span></label>
-        <div class='flabel' style='margin-top:14px'>背景音乐<em id='bgmHint'>不添加</em></div>
-        <div class='filecard hidden' id='bgmcard'>
-          <span class='ficon'>♪</span>
-          <div class='fmeta'><b id='bgmname'>—</b><small id='bgmsize'></small></div>
-          <button type='button' class='ibtn' id='clearbgm' aria-label='移除背景音乐'>✕</button>
+      <div class="field">
+        <div class="flabel">拍摄方式<em id="modeHint">自动判断</em></div>
+        <div class="opts" data-group="mode">
+          <button type="button" class="opt on" data-v="auto" data-hint="自动判断">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" stroke-dasharray="3 4"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg>
+            <b>自动判断</b><small>先识别机位</small></button>
+          <button type="button" class="opt" data-v="sideline" data-hint="场边固定机位">
+            <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 12h18M12 5v14"/><circle cx="12" cy="12" r="2.4"/></svg>
+            <b>固定机位</b><small>球门在画面内</small></button>
+          <button type="button" class="opt" data-v="pov" data-hint="个人第一视角">
+            <svg viewBox="0 0 24 24"><path d="M2.5 12S6 6.5 12 6.5 21.5 12 21.5 12 18 17.5 12 17.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.4"/></svg>
+            <b>第一视角</b><small>头戴 / 胸带</small></button>
         </div>
-        <label class='drop compact' id='bgmdrop'>
-          <input type='file' id='bgmfile' accept='.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus'>
+      </div>
+
+      <div class="field">
+        <div class="flabel">内容偏好<em id="prefHint">综合精彩</em></div>
+        <div class="opts" data-group="pref">
+          <button type="button" class="opt on" data-v="mixed" data-hint="综合精彩"><b>综合精彩</b><small>各类动作</small></button>
+          <button type="button" class="opt" data-v="shots" data-hint="射门与扑救"><b>射门扑救</b><small>只留关键球</small></button>
+          <button type="button" class="opt" data-v="personal" data-hint="个人参与动作"><b>个人参与</b><small>我在动作里</small></button>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="flabel">成片规格<em id="delivHint">自动（最高 1080p）</em></div>
+        <div class="opts" data-group="deliv">
+          <button type="button" class="opt on" data-v="auto" data-hint="自动（最高 1080p）"><b>自动</b><small>≤1080p</small></button>
+          <button type="button" class="opt" data-v="1080p" data-hint="固定 1080p"><b>1080p</b><small>横屏</small></button>
+          <button type="button" class="opt" data-v="4k" data-hint="固定 4K"><b>4K</b><small>超清</small></button>
+          <button type="button" class="opt" data-v="vertical" data-hint="竖屏 9:16（自动对准人多的区域）"><b>竖屏 9:16</b><small>抖音 / 视频号</small></button>
+          <button type="button" class="opt" data-v="source" data-hint="保持原始分辨率"><b>原始</b><small>不缩放</small></button>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="flabel">期望时长<b id="durLabel">2 分 00 秒</b>
+          <span class="inline-num"><input id="durNum" type="number" min="3" max="3600" step="1" value="120" aria-label="期望时长精确秒数">秒</span>
+        </div>
+        <input type="range" id="target" min="15" max="3600" step="5" value="120" aria-label="期望时长（秒）">
+        <div class="presets" id="presets">
+          <button type="button" data-s="30">30 秒</button>
+          <button type="button" data-s="60">1 分</button>
+          <button type="button" data-s="120" class="on">2 分</button>
+          <button type="button" data-s="180">3 分</button>
+          <button type="button" data-s="300">5 分</button>
+        </div>
+        <p class="hint">内容不足时成片可能短于目标，不会强行凑时长。</p>
+      </div>
+
+      <div class="field">
+        <div class="flabel">片头标题<em id="titleHint">可留空</em></div>
+        <input id="title" type="text" maxlength="40" placeholder="例如：本场精彩集锦" aria-label="片头标题">
+        <label class="switch"><input type="checkbox" id="branding" checked><span class="knob"></span><span><b>加片头片尾卡</b><small>2 秒标题卡 + 1.6 秒结尾卡，与正片交叉淡化衔接</small></span></label>
+      </div>
+
+      <div class="field">
+        <div class="flabel">背景音乐<em id="bgmHint">不添加</em></div>
+        <div class="filecard hidden" id="bgmcard">
+          <span class="ficon">♪</span>
+          <div class="fmeta"><b id="bgmname">—</b><small id="bgmsize"></small></div>
+          <button type="button" class="ibtn" id="clearbgm" aria-label="移除背景音乐">✕</button>
+        </div>
+        <label class="drop compact" id="bgmdrop">
+          <input type="file" id="bgmfile" accept=".mp3,.m4a,.aac,.wav,.flac,.ogg,.opus">
           <b>选择背景音乐</b>
-          <small>可选；会循环到成片长度并压到 -18 dB，不盖住现场声</small>
+          <small>会循环铺满全片并压到 −18 dB，不盖住现场声</small>
         </label>
       </div>
 
-      <div class='field'>
-        <div class='flabel'>拍摄方式<em id='modeHint'>自动判断</em></div>
-        <div class='opts' data-group='mode'>
-          <button type='button' class='opt on' data-v='auto' data-hint='自动判断'>
-            <svg viewBox='0 0 24 24'><circle cx='12' cy='12' r='8' stroke-dasharray='3 4'/><circle cx='12' cy='12' r='2.6' fill='currentColor' stroke='none'/></svg>
-            <b>自动判断</b><small>先看画面再决定</small>
-          </button>
-          <button type='button' class='opt' data-v='sideline' data-hint='场边固定机位'>
-            <svg viewBox='0 0 24 24'><rect x='3' y='5' width='18' height='14' rx='2'/><path d='M3 12h18M12 5v14'/><circle cx='12' cy='12' r='2.4'/></svg>
-            <b>固定机位</b><small>整场球门都在画面</small>
-          </button>
-          <button type='button' class='opt' data-v='pov' data-hint='个人第一视角'>
-            <svg viewBox='0 0 24 24'><path d='M2.5 12S6 6.5 12 6.5 21.5 12 21.5 12 18 17.5 12 17.5 2.5 12 2.5 12z'/><circle cx='12' cy='12' r='2.4'/></svg>
-            <b>第一视角</b><small>随身机位、跟拍</small>
-          </button>
-        </div>
-      </div>
-
-      <div class='field'>
-        <div class='flabel'>内容偏好<em id='prefHint'>综合精彩</em></div>
-        <div class='opts wrap' data-group='pref'>
-          <button type='button' class='opt on' data-v='mixed' data-hint='综合精彩'>综合精彩</button>
-          <button type='button' class='opt' data-v='shots' data-hint='射门与扑救'>射门与扑救</button>
-          <button type='button' class='opt' data-v='personal' data-hint='个人参与动作'>个人参与</button>
-        </div>
-      </div>
-
-      <div class='field'>
-        <div class='flabel'>出片规格<em id='delivHint'>自动（最高 1080p）</em></div>
-        <div class='opts wrap' data-group='deliv'>
-          <button type='button' class='opt on' data-v='auto' data-hint='自动（最高 1080p）'>自动</button>
-          <button type='button' class='opt' data-v='1080p' data-hint='固定 1080p'>1080p</button>
-          <button type='button' class='opt' data-v='4k' data-hint='固定 4K'>4K</button>
-          <button type='button' class='opt' data-v='source' data-hint='保持原始分辨率'>原始</button>
-          <button type='button' class='opt' data-v='vertical' data-hint='竖屏 9:16（自动对准人多的区域）'>竖屏 9:16</button>
-        </div>
-      </div>
-
-      <div class='field'>
-        <div class='flabel'>期望时长<b id='durLabel'>2 分 00 秒</b><span class='inline-num'><input id='durNum' type='number' min='3' max='3600' step='1' value='120' aria-label='期望时长精确秒数'>秒</span></div>
-        <input type='range' id='target' min='15' max='3600' step='5' value='120' aria-label='期望时长（秒）'>
-        <div class='presets' id='presets'>
-          <button type='button' data-s='30'>30 秒</button>
-          <button type='button' data-s='60'>1 分</button>
-          <button type='button' data-s='120' class='on'>2 分</button>
-          <button type='button' data-s='180'>3 分</button>
-          <button type='button' data-s='300'>5 分</button>
-        </div>
-        <p class='hint'>内容不足时成片可能短于目标；目标越长，复核覆盖越需要放宽。</p>
-      </div>
-
-      <details class='adv'>
-        <summary>剪辑设置<span>精细度 · 单段时长 · 运镜</span></summary>
-        <div class='adv-body'>
-          <div class='field'>
-            <div class='flabel'>分析精细度<em id='budgetHint'>标准</em></div>
-            <div class='opts small' data-group='budget'>
-              <button type='button' class='opt' data-v='40' data-hint='快速'><b>快速</b><small>复核 40 窗</small></button>
-              <button type='button' class='opt on' data-v='60' data-hint='标准'><b>标准</b><small>复核 60 窗</small></button>
-              <button type='button' class='opt' data-v='120' data-hint='精细'><b>精细</b><small>复核 120 窗，耗时约翻倍</small></button>
+      <details class="adv">
+        <summary>高级设置<span>精细度 · 单段长度 · 运镜 · 响度</span></summary>
+        <div class="adv-body">
+          <div class="field">
+            <div class="flabel">分析精细度<em id="budgetHint">标准</em></div>
+            <div class="opts small" data-group="budget">
+              <button type="button" class="opt" data-v="40" data-hint="快速"><b>快速</b><small>复核 40 窗</small></button>
+              <button type="button" class="opt on" data-v="60" data-hint="标准"><b>标准</b><small>复核 60 窗</small></button>
+              <button type="button" class="opt" data-v="120" data-hint="精细"><b>精细</b><small>复核 120 窗</small></button>
             </div>
           </div>
-          <div class='two'>
-            <div class='field'><div class='flabel'>单段最长<b id='maxLabel'>20 秒</b></div><input type='range' id='maxsec' min='5' max='120' step='1' value='20' aria-label='单段最长秒数'></div>
-            <div class='field num-field'><div class='flabel'>检查间隔</div><label class='num'><input type='number' id='stride' value='30' min='4' max='120' aria-label='周期检查间隔'><span>秒</span></label></div>
+          <div class="two">
+            <div class="field"><div class="flabel">单段最长<b id="maxLabel">20 秒</b></div>
+              <input type="range" id="maxsec" min="5" max="120" step="1" value="20" aria-label="单段最长秒数"></div>
+            <div class="field num-field"><div class="flabel">检查间隔</div>
+              <label class="num"><input type="number" id="stride" value="30" min="4" max="120" aria-label="周期检查间隔"><span>秒</span></label></div>
           </div>
-          <label class='switch'><input type='checkbox' id='trans' checked><span class='knob'></span><span><b>段间交叉淡化</b><small>画面重叠过渡，不闪黑</small></span></label>
-          <label class='switch'><input type='checkbox' id='motion' checked><span class='knob'></span><span><b>运镜特效</b><small>进攻缓推、过人横摇、配合缓拉，按片段类型匹配</small></span></label>
-          <label class='switch'><input type='checkbox' id='loudness' checked><span class='knob'></span><span><b>响度归一化</b><small>各段统一到 -16 LUFS，多素材拼接不会忽大忽小</small></span></label>
+          <label class="switch"><input type="checkbox" id="trans" checked><span class="knob"></span><span><b>段间交叉淡化</b><small>0.08–0.22 秒，按画面差异与动作强度决定；高潮用更短过渡</small></span></label>
+          <label class="switch"><input type="checkbox" id="motion" checked><span class="knob"></span><span><b>运镜特效</b><small>射门/扑救必给冲击推；普通片段仅分数前 40% 轻推（覆盖率 ≤50%）</small></span></label>
+          <label class="switch"><input type="checkbox" id="loudness" checked><span class="knob"></span><span><b>响度归一化</b><small>各段统一到 −16 LUFS，多素材拼接不会忽大忽小</small></span></label>
         </div>
       </details>
 
-      <div class='submit'>
-        <button type='button' class='primary' id='go'>开始生成</button>
-        <div class='sub-note'><b id='goNote'>预计 12–18 分钟</b><small>可在任意阶段停止，恢复时从断点继续</small></div>
+      <div class="submit">
+        <button type="button" class="primary" id="go">开始生成</button>
+        <div class="sub-note"><b id="goNote">预计 12–18 分钟</b><small>可在任意阶段停止，恢复时从断点继续</small></div>
       </div>
     </section>
 
-    <section class='queue' aria-label='任务队列'>
-      <div class='qhead'>
+    <section class="queue" aria-label="任务队列">
+      <div class="qhead">
         <h2>任务队列</h2>
-        <div class='tabs' id='tabs'>
-          <button type='button' class='on' data-f='all'>全部 <b>0</b></button>
-          <button type='button' data-f='active'>处理中 <b>0</b></button>
-          <button type='button' data-f='done'>已完成 <b>0</b></button>
-          <button type='button' data-f='error'>异常 <b>0</b></button>
+        <div class="tabs" id="tabs">
+          <button type="button" class="on" data-f="all">全部 <b>0</b></button>
+          <button type="button" data-f="active">处理中 <b>0</b></button>
+          <button type="button" data-f="done">已完成 <b>0</b></button>
+          <button type="button" data-f="error">异常 <b>0</b></button>
         </div>
-        <span class='updated' id='updated'></span>
+        <span class="updated" id="updated"></span>
       </div>
-      <div class='warnbox hidden' id='error' role='alert'></div>
-      <div id='jobs'></div>
-      <div class='queue-empty hidden' id='emptyQueue'>还没有任务，先在左边上传一段录像。</div>
-      <p class='foot'><span>素材与结果保存在本机 data 文件夹</span><span>停止请求在处理阶段或片段边界生效</span></p>
+      <div class="warnbox hidden" id="error" role="alert"></div>
+      <div id="jobs"></div>
+      <div class="queue-empty" id="emptyQueue">还没有任务，先在左边上传一段录像。</div>
+      <p class="foot"><span>素材与结果保存在本机 data 文件夹</span><span>停止请求在处理阶段或片段边界生效</span></p>
     </section>
   </div>
 </main>
-<div class='toasts' id='toasts'></div>
+<div class="toasts" id="toasts"></div>
+
 <script>
 (function(){
 'use strict';
