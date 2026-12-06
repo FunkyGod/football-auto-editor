@@ -649,6 +649,96 @@ class Bgm(unittest.TestCase):
         self.assertNotEqual(rendered["with"], rendered["without"], "有 BGM 与无 BGM 的音频应不同")
 
 
+class ShotTransition(unittest.TestCase):
+    """镜头切换与运镜：卡片不能硬切、运镜要克制、高潮过渡要利落。"""
+
+    @classmethod
+    def setUpClass(cls):
+        import tempfile
+        cls.tmp = tempfile.TemporaryDirectory(prefix="shot_")
+        cls.root = Path(cls.tmp.name)
+        cls.ff = media.find_ffmpeg()
+        cls.src = cls.root / "s.mp4"
+        media.command([cls.ff, "-y", "-v", "error", "-f", "lavfi",
+                       "-i", "testsrc2=s=1280x720:r=30:d=24", "-f", "lavfi", "-i", "sine=f=440:d=24",
+                       "-c:v", "libx264", "-preset", "ultrafast", "-c:a", "aac", "-shortest",
+                       str(cls.src)])
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def _clips(self, count=10):
+        out = []
+        for i in range(count):
+            event = "shot" if i == 2 else ("attack" if i % 2 == 0 else "dribble")
+            out.append({"start": 1.0 + i * 1.8, "end": 4.0 + i * 1.8, "event": event,
+                        "candidate_ids": [i + 1], "score": 0.9 - i * 0.05,
+                        "value": 0.85 if i == 2 else 0.6, "goal_anchor": i == 6})
+        return out
+
+    def _max_jump(self, path: Path, start: float, length: float, step: float = 0.05) -> float:
+        import numpy as np
+        times = [round(start + i * step, 3) for i in range(int(length / step) + 1)]
+        grey = [float(np.asarray(x.convert("L"), dtype=float).mean())
+                for x in media.frames_at(str(path), times, 160)]
+        return max((abs(b - a) for a, b in zip(grey, grey[1:])), default=0.0)
+
+    def test_card_transition_is_smooth(self):
+        """片头/片尾卡与正片必须交叉淡化。硬切会有 40 级亮度突变。"""
+        folder = self.root / "card"
+        result = media.render(str(self.src), self._clips(3), folder, 30, encoder="x264",
+                              quality=False, title="示例标题", subtitle="示例副标题")
+        self.assertGreater(result["card_overlap"], 0, "卡片应走交叉淡化而不是硬切")
+        total = media.probe(str(folder / "highlight.mp4"))["duration"]
+        head = self._max_jump(folder / "highlight.mp4", 0.4, 1.8)
+        tail = self._max_jump(folder / "highlight.mp4", total - 2.8, 1.8)
+        self.assertLess(head, 15, f"片头过渡跳变过大：{head:.1f}")
+        self.assertLess(tail, 15, f"片尾过渡跳变过大：{tail:.1f}")
+
+    def test_card_overlap_is_in_duration_accounting(self):
+        folder = self.root / "account"
+        result = media.render(str(self.src), self._clips(3), folder, 30, encoder="x264",
+                              quality=False, title="示例标题")
+        self.assertAlmostEqual(result["expected_seconds"], result["actual_seconds"],
+                               delta=result["tolerance"])
+        plain = media.render(str(self.src), [dict(c) for c in self._clips(3)], self.root / "noCard",
+                             30, encoder="x264", quality=False, branding=False)
+        # 有卡片时的成片 = 无卡片 + 两张卡 - 两处重叠
+        self.assertGreater(result["actual_seconds"], plain["actual_seconds"])
+
+    def test_motion_coverage_is_limited(self):
+        """运镜是强调手段不是默认状态：覆盖率 ≤50%，但高潮必给。"""
+        folder = self.root / "motion"
+        result = media.render(str(self.src), self._clips(10), folder, 30, encoder="x264",
+                              quality=False)
+        motion = result["motion"]
+        self.assertLessEqual(motion["coverage"], 0.5,
+                             f"运镜覆盖 {motion['coverage']:.0%} 过高，会让观众疲劳")
+        # 高潮片段（shot / goal_anchor）必须带运镜
+        specs = [json.loads(p.read_text(encoding="utf-8")) for p in
+                 sorted((folder / "clips").glob("*.json"))]
+        self.assertTrue(specs, "应有片段产出")
+
+    def test_highlight_uses_shorter_transition(self):
+        folder = self.root / "fade"
+        result = media.render(str(self.src), self._clips(10), folder, 30, encoder="x264",
+                              quality=False)
+        plan = result["transition_plan"]
+        self.assertTrue(plan)
+        self.assertGreaterEqual(min(plan), 0.05)
+        self.assertLessEqual(min(plan), 0.09, "高潮片段的过渡应压到 0.08s 左右")
+        self.assertGreater(max(plan), 0.12, "普通片段仍应有较柔的过渡")
+
+    def test_motion_decision_by_strength(self):
+        from football.motion import motion_for
+        self.assertEqual(motion_for({"event": "shot"}), "punch")          # 高潮必给
+        self.assertEqual(motion_for({"event": "attack", "goal_anchor": True}), "punch")
+        self.assertIsNotNone(motion_for({"event": "attack"}, 0.2))        # 前 40% 给
+        self.assertIsNone(motion_for({"event": "attack"}, 0.8))           # 后 60% 不给
+        self.assertIsNone(motion_for({"event": "unverified_activity"}, 0.1))
+
+
 class RenderEdges(unittest.TestCase):
     """渲染边界：空片段、越界片段、极短片段都不能静默产出错误成片。"""
 

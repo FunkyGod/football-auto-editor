@@ -177,7 +177,8 @@ def _quality(base, clips: list[dict], output: Path, folder: Path, fps: float,
              samples: int = 12, effects: dict | None = None, overlap: float = 0.0,
              full_range: dict | None = None, lead: float = 0.0,
              crop: bool = False, crop_centers: dict | None = None,
-             out_size: tuple[int, int] | None = None) -> dict:
+             out_size: tuple[int, int] | None = None,
+             overlaps: list[float] | None = None) -> dict:
     """抽帧比原片：抓错段、黑帧、拼接错位。不做内容正确性判断。
 
     带运镜特效的片段取景已改变，参考帧按 motion.reference_crop 同步裁剪后再比对，
@@ -189,9 +190,12 @@ def _quality(base, clips: list[dict], output: Path, folder: Path, fps: float,
     timeline, cursor = [], float(lead)   # lead 为片头卡时长
     for index, clip in enumerate(clips):
         length = float(clip.get("real_end", clip["end"])) - float(clip.get("real_start", clip["start"]))
-        # 交叉淡化会把每段起点前移 overlap（除第一段），否则成片时刻与片段对不上
-        if index and overlap:
-            cursor = max(0.0, cursor - overlap)
+        # 交叉淡化会把每段起点前移该处过渡时长（除第一段）。
+        # 过渡已按画面差异/动作强度逐处不同，必须逐个减，不能只减平均值，
+        # 否则段数一多误差累积，参考帧就会错位（实测错 0.15s 就让 PSNR 掉到 15dB）。
+        step = overlaps[index - 1] if (overlaps and index - 1 < len(overlaps)) else overlap
+        if index and step:
+            cursor = max(0.0, cursor - step)
         timeline.append((index, cursor, length, clip))
         cursor += length
     if len(timeline) <= samples:
@@ -200,7 +204,9 @@ def _quality(base, clips: list[dict], output: Path, folder: Path, fps: float,
         picked = [timeline[int(round(k * (len(timeline) - 1) / (samples - 1)))] for k in range(samples)]
     rows = []
     for index, offset, duration, clip in picked:
-        local = min(max(0.1, duration / 2), max(0.1, duration - overlap - 0.05))
+        head = overlaps[index - 1] if (overlaps and index - 1 < len(overlaps)) else overlap
+        tail = overlaps[index] if (overlaps and index < len(overlaps)) else overlap
+        local = min(max(0.1, duration / 2), max(0.1, duration - max(head, tail) - 0.05))
         try:
             frame = reader.read(str(output), [offset + local], 448)[0]
             real_start = float(clip.get("real_start", clip["start"]))
@@ -299,12 +305,28 @@ def frame_difference(a: Image.Image, b: Image.Image) -> float:
     return max(0.0, min(1.0, 0.65 * structural + 0.35 * colour))
 
 
-def adaptive_fades(files: list[Path], durations: list[float], base: float = 0.22,
-                   short: float = 0.12) -> tuple[list[float], list[float]]:
-    """按相邻片段边界的画面差异决定每处过渡时长。
+HIGHLIGHT_FADE = 0.08   # 高潮片段：接近硬切，让高潮「跳」出来
 
-    差异小（同场景连续战况）→ 接近 base，淡化更明显更柔；
-    差异大（换方向/换场地）→ 缩到 short，避免长时间双重曝光。
+
+def is_highlight(clip: dict, strength: float | None = None) -> bool:
+    """这一段的结尾是否算高潮（决定用更短、更利落的过渡）。"""
+    if clip.get("goal_anchor"):
+        return True
+    if clip.get("event") in {"shot", "save"}:
+        return True
+    if float(clip.get("value") or 0) >= 0.8:
+        return True
+    return strength is not None and strength >= 0.8
+
+
+def adaptive_fades(files: list[Path], durations: list[float], base: float = 0.22,
+                   short: float = 0.12, clips: list[dict] | None = None,
+                   strengths: dict[int, float] | None = None) -> tuple[list[float], list[float]]:
+    """按「画面差异 + 动作强度」决定每处过渡时长。
+
+    画面差异小（同场景连续战况）→ 接近 base；
+    画面差异大（换方向/换场地）→ 缩到 short，避免长时间双重曝光；
+    前一环节是高潮（进球/射门/高分片段）→ 压到 HIGHLIGHT_FADE，让高潮干脆地切过去。
     """
     reader = media.WindowReader()
     diffs, fades = [], []
@@ -320,12 +342,18 @@ def adaptive_fades(files: list[Path], durations: list[float], base: float = 0.22
         # 足球画面整体相似度高（大片草地），实测边界差异集中在 0.03~0.15；
         # 阈值按实测分布收紧，超过 0.10 就视为换镜头
         if diff <= 0.06:
-            fades.append(base)
+            value = base
         elif diff >= 0.10:
-            fades.append(short)
+            value = short
         else:
             ratio = (diff - 0.06) / 0.04
-            fades.append(base + (short - base) * ratio)
+            value = base + (short - base) * ratio
+        # 高潮片段：再压到更短，取两者更小的那个
+        if clips and index < len(clips) - 1:
+            strength = (strengths or {}).get(index)
+            if is_highlight(clips[index], strength):
+                value = min(value, HIGHLIGHT_FADE)
+        fades.append(value)
     return [round(v, 3) for v in fades], diffs
 
 
@@ -361,6 +389,47 @@ def mix_bgm(ff: str, video: Path, bgm: str, output: Path, level: float = -18.0,
         return False
 
 
+def attach_card(ff: str, card: Path, main: Path, output: Path, overlap: float = 0.6,
+                card_first: bool = True, audio: bool = True) -> bool:
+    """把片头/片尾卡与正片做交叉淡化，而不是硬切。
+
+    卡片是深色底（亮度约 20），正片是明亮球场（约 60）——直接 concat 会有
+    40 级的亮度突变，是整片唯一肉眼可见的接缝。这里让两者真正重叠过渡。
+
+    card_first=True  → 卡片在前（片头），offset = 卡长 − overlap
+    card_first=False → 卡片在后（片尾），offset = 正片长 − overlap
+    返回 False 时由调用方回退到硬切，不静默丢内容。
+    """
+    try:
+        card_len = float(probe(str(card))["duration"])
+        main_len = float(probe(str(main))["duration"])
+    except Exception:
+        return False
+    overlap = max(0.1, min(overlap, card_len * 0.5, main_len * 0.5))
+    if card_first:
+        offset = max(0.0, card_len - overlap)
+        inputs = ["-i", str(card), "-i", str(main)]
+    else:
+        offset = max(0.0, main_len - overlap)
+        inputs = ["-i", str(main), "-i", str(card)]
+    graph = [f"[0:v][1:v]xfade=transition=fade:duration={overlap:.3f}:offset={offset:.3f}[vout]"]
+    args = [ff, "-y", "-v", "error", *inputs]
+    if audio:
+        graph.append(f"[0:a][1:a]acrossfade=d={overlap:.3f}:c1=tri:c2=tri[aout]")
+        args += ["-filter_complex", ";".join(graph), "-map", "[vout]", "-map", "[aout]",
+                 "-c:a", "aac", "-b:a", AUDIO_BITRATE, "-ar", "48000", "-ac", "2"]
+    else:
+        args += ["-filter_complex", ";".join(graph), "-map", "[vout]", "-an"]
+    args += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20", "-pix_fmt", "yuv420p",
+             *COLOR_TAGS, "-movflags", "+faststart", str(output)]
+    try:
+        command(args)
+        actual = float(probe(str(output))["duration"])
+        return actual if actual > 0 else 0.0
+    except Exception:
+        return 0.0
+
+
 def _escape_filter_text(text: str) -> str:
     """ffmpeg 滤镜里的文本需要转义分隔符与引号。"""
     return (text.replace("\\", "\\\\").replace(":", "\\:")
@@ -382,11 +451,13 @@ def find_font() -> str | None:
 
 def make_card(ff: str, output: Path, width: int, height: int, title: str,
               subtitle: str = "", duration: float = 2.0, fps: float = 30,
-              background: str = "0x0b1f17", with_audio: bool = True) -> bool:
-    """片头/片尾卡：深色底 + 居中标题，两端淡入淡出。
+              background: str = "0x0b1f17", with_audio: bool = True,
+              fade_in: float | None = None, fade_out: float | None = None) -> bool:
+    """片头/片尾卡：深色底 + 居中标题。
 
-    用纯色 + drawtext 生成，不依赖任何外部素材；没有可用字体时返回 False，
-    由调用方跳过卡片（不影响成片产出）。
+    fade_in / fade_out 可以独立设置：接正片的那一侧要给更长的淡出，
+    否则「深色底 → 明亮球场」是突变（实测亮度跳变 40+）。
+    用纯色 + drawtext 生成，不依赖任何外部素材；没有可用字体时返回 False。
     """
     font = find_font()
     if not font or not title.strip():
@@ -394,15 +465,18 @@ def make_card(ff: str, output: Path, width: int, height: int, title: str,
     size = max(24, int(height * 0.055))
     sub_size = max(16, int(height * 0.028))
     font_esc = font.replace(":", "\\:")
-    fade = min(0.5, duration / 4)
+    fin = min(0.5, duration / 4) if fade_in is None else max(0.0, min(fade_in, duration / 2))
+    fout = min(0.5, duration / 4) if fade_out is None else max(0.0, min(fade_out, duration / 2))
+    # 文字透明度：两端各按自己的时长淡入淡出，中间保持全不透明
+    alpha = (f"if(lt(t,{fin:.3f}),t/{max(fin, 1e-3):.3f},"
+             f"if(gt(t,{duration - fout:.3f}),({duration}-t)/{max(fout, 1e-3):.3f},1))")
     chain = [f"drawtext=fontfile='{font_esc}':text='{_escape_filter_text(title)}'"
              f":fontcolor=white:fontsize={size}:x=(w-text_w)/2:y=(h-text_h)/2-"
-             f"{0 if not subtitle else int(size * 0.7)}"
-             f":alpha='if(lt(t,{fade}),t/{fade},if(gt(t,{duration - fade}),({duration}-t)/{fade},1))'"]
+             f"{0 if not subtitle else int(size * 0.7)}:alpha='{alpha}'"]
     if subtitle:
         chain.append(f"drawtext=fontfile='{font_esc}':text='{_escape_filter_text(subtitle)}'"
                      f":fontcolor=0x9fd6bd:fontsize={sub_size}:x=(w-text_w)/2:y=(h-text_h)/2+{int(size * 0.7)}"
-                     f":alpha='if(lt(t,{fade}),t/{fade},if(gt(t,{duration - fade}),({duration}-t)/{fade},1))'")
+                     f":alpha='{alpha}'")
     args = [ff, "-y", "-v", "error", "-f", "lavfi",
             "-i", f"color=c={background}:s={width}x{height}:d={duration}:r={fps:g}"]
     if with_audio:
@@ -529,9 +603,14 @@ def render(src: str | dict[int, str], clips: list[dict], folder: Path, fps: floa
     # 每段至少是过渡时长的 3 倍才做交叉淡化，否则重叠占比过高、内容被吃掉太多
     use_xfade = bool(transitions and len(clips) > 1 and min(
         float(c.get("real_end", c["end"])) - float(c.get("real_start", c["start"])) for c in clips) > XFADE * 3)
+    # 高潮可能压到 HIGHLIGHT_FADE，这个更短，对片段长度的要求也更宽松
     expected, resumed, encoded = 0.0, 0, 0
     skipped: list[dict] = []
     effects: dict[int, tuple[str, int]] = {}
+    # 集锦内按分数排名（0=最高分）。运镜只给排名靠前的片段，高潮片段过渡更短。
+    ranked = sorted(range(len(clips)), key=lambda k: -float(clips[k].get("score") or 0))
+    rank_of = {k: (pos / max(1, len(clips) - 1)) for pos, k in enumerate(ranked)}
+    strengths = {k: (1.0 - rank_of[k]) for k in range(len(clips))}
     for i, clip in enumerate(clips):
         # 多素材：clip.start/end 是虚拟时间轴，切片必须用该源内的真实时间。
         # 缺 real_* 时按 virtual_offset 换算兜底——绝不能直接用虚拟时间切源文件。
@@ -561,7 +640,8 @@ def render(src: str | dict[int, str], clips: list[dict], folder: Path, fps: floa
             chain.append(f"fps={fps:g}")
         # 运镜特效：zoompan 直接从源分辨率裁剪取景并输出交付尺寸，替代普通缩放；
         # 加边路径（宽高比差大）不叠加特效，避免构图被双重裁切。
-        kind = motion_for(clip) if motion_effects and not pad else None
+        clip_rank = rank_of.get(i)
+        kind = motion_for(clip, clip_rank) if motion_effects and not pad else None
         center = (crop_centers or {}).get(i, 0.5)
         if crop and width and height:
             # 竖屏：先从横屏画面裁出目标宽高比的窗口（横向按主体重心），
@@ -637,7 +717,8 @@ def render(src: str | dict[int, str], clips: list[dict], folder: Path, fps: floa
     fade_plan: list[float] = []
     diff_plan: list[float] = []
     if use_xfade:
-        fade_plan, diff_plan = adaptive_fades(files, durations, base=XFADE, short=XFADE_SHORT)
+        fade_plan, diff_plan = adaptive_fades(files, durations, base=XFADE, short=XFADE_SHORT,
+                                              clips=clips, strengths=strengths)
     if use_xfade:
         try:
             expected = concat_xfade(ff, files, durations, output, fade=fade_plan, audio=audio)
@@ -653,35 +734,72 @@ def render(src: str | dict[int, str], clips: list[dict], folder: Path, fps: floa
         joined = "concat"
         command([ff, "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", str(listing),
                  "-c", "copy", "-movflags", "+faststart", str(output)])
-    # 片头/片尾：独立前置与后置，用硬切接到主成片（卡片自身带淡入淡出，
-    # 接到正片是「黑底文字 → 画面」的自然过渡），不干扰主拼接与质检口径。
+    # 片头/片尾：与正片做交叉淡化（硬切会有 40 级亮度突变，是整片唯一明显接缝）
+    CARD_OVERLAP = 0.9
     intro_seconds = outro_seconds = 0.0
+    card_overlap_total = 0.0
     if branding and title.strip():
         card_w = width or (int(mezzanine and probe(mezzanine)["width"]) if mezzanine else info["width"])
         card_h = height or (int(mezzanine and probe(mezzanine)["height"]) if mezzanine else info["height"])
         card_w, card_h = int(card_w) // 2 * 2, int(card_h) // 2 * 2
-        pieces, made = [], []
-        if title and make_card(ff, folder / "intro.mp4", card_w, card_h, title, subtitle,
-                               2.0, fps, with_audio=audio):
-            pieces.append(folder / "intro.mp4")
-            intro_seconds = 2.0
-        pieces.append(output)
-        if make_card(ff, folder / "outro.mp4", card_w, card_h,
-                     subtitle or "全场精华", title, 1.6, fps, with_audio=audio):
-            pieces.append(folder / "outro.mp4")
-            outro_seconds = 1.6
+        current = output
+        base_seconds = expected   # 主成片长度（各段之和减过渡重叠）
+        # 片头：卡淡入 0.5s，接正片一侧淡出 1.5s（给交叉留空间）
+        intro = folder / "intro.mp4"
+        if make_card(ff, intro, card_w, card_h, title, subtitle, 2.0, fps,
+                     with_audio=audio, fade_in=0.5, fade_out=1.5):
+            joined = folder / "highlight.intro.mp4"
+            measured = attach_card(ff, intro, current, joined, overlap=CARD_OVERLAP,
+                                   card_first=True, audio=audio)
+            if measured:
+                joined.replace(current)
+                intro_seconds = 2.0
+                card_overlap_total += CARD_OVERLAP
+                # 用实测总长反推预期，避免 xfade 帧对齐带来的固定偏差
+                expected = measured
+            else:
+                # 交叉失败退回硬切：仍然给片头，只是接缝会硬一些
+                self_warn = "片头卡交叉淡化失败，改用硬切"
+                result_card_warning = self_warn
+                listing = folder / "intro.txt"
+                for piece in (intro, current):
+                    if piece.parent != folder:
+                        (folder / piece.name).write_bytes(piece.read_bytes())
+                listing.write_text("".join(f"file '{p.name}'\n" for p in (intro, current)),
+                                   encoding="utf-8")
+                merged = folder / "highlight.intro.cut.mp4"
+                command([ff, "-y", "-v", "error", "-f", "concat", "-safe", "0",
+                         "-i", str(listing), "-c", "copy", "-movflags", "+faststart", str(merged)])
+                merged.replace(current)
+                intro_seconds = 2.0
+        # 片尾：接正片一侧淡入 1.2s，最后淡出 0.5s
+        outro = folder / "outro.mp4"
+        if make_card(ff, outro, card_w, card_h, subtitle or "全场精华", title, 1.6, fps,
+                     with_audio=audio, fade_in=1.5, fade_out=0.5):
+            joined = folder / "highlight.outro.mp4"
+            measured2 = attach_card(ff, outro, current, joined, overlap=CARD_OVERLAP,
+                                    card_first=False, audio=audio)
+            if measured2:
+                joined.replace(current)
+                outro_seconds = 1.6
+                card_overlap_total += CARD_OVERLAP
+                expected = measured2
+            else:
+                result_card_warning = "片尾卡交叉淡化失败，改用硬切"
+                listing = folder / "outro.txt"
+                for piece in (current, outro):
+                    if piece.parent != folder:
+                        (folder / piece.name).write_bytes(piece.read_bytes())
+                listing.write_text("".join(f"file '{p.name}'\n" for p in (current, outro)),
+                                   encoding="utf-8")
+                merged = folder / "highlight.outro.cut.mp4"
+                command([ff, "-y", "-v", "error", "-f", "concat", "-safe", "0",
+                         "-i", str(listing), "-c", "copy", "-movflags", "+faststart", str(merged)])
+                merged.replace(current)
+                outro_seconds = 1.6
         if intro_seconds or outro_seconds:
-            listing = folder / "cards.txt"
-            listing.write_text("".join(f"file '{piece.name}'\n" for piece in pieces), encoding="utf-8")
-            # 卡片在主成片目录下，用相对路径 + safe 0 拼接
-            for piece in pieces:
-                if piece.parent != folder:
-                    (folder / piece.name).write_bytes(piece.read_bytes())
-            wrapped = folder / "highlight.wrapped.mp4"
-            command([ff, "-y", "-v", "error", "-f", "concat", "-safe", "0",
-                     "-i", str(listing), "-c", "copy", "-movflags", "+faststart", str(wrapped)])
-            wrapped.replace(output)
-            expected += intro_seconds + outro_seconds
+            output = current
+
     # 背景音乐：混在最终成片上（卡片也是静音，所以音乐能贯穿片头）
     bgm_used = False
     if bgm:
@@ -715,18 +833,30 @@ def render(src: str | dict[int, str], clips: list[dict], folder: Path, fps: floa
               "skipped_clips": skipped,
               "join": joined,
               "intro_seconds": intro_seconds, "outro_seconds": outro_seconds,
+              "card_overlap": round(card_overlap_total, 3),
+              "motion": {"enabled": len(effects), "total": len(clips),
+                         "coverage": round(len(effects) / max(1, len(clips)), 3)},
               "bgm": bgm_used,
               "transition_seconds": round(sum(fade_plan) / len(fade_plan), 3) if fade_plan else 0.0,
               "transition_plan": fade_plan,
               "scene_differences": diff_plan}
-    if "result_warning" in dir() and result_warning:
-        result["warning"] = result_warning
+    warnings_out = [v for v in (globals().get("result_warning"),
+                                globals().get("result_card_warning")) if v]
+    if "result_warning" in dir() and result_warning and result_warning not in warnings_out:
+        warnings_out.append(result_warning)
+    if "result_card_warning" in dir() and result_card_warning and result_card_warning not in warnings_out:
+        warnings_out.append(result_card_warning)
+    if warnings_out:
+        result["warning"] = "；".join(warnings_out)
     if quality:
         ref = str(mezzanine) if mezzanine else sources
         # 每处过渡时长不同，质检的片段定位按平均重叠估算即可（误差远小于抽样步长）
         result["quality"] = _quality(ref, clips, output, folder, fps, quality_samples, effects=effects,
                                      overlap=(sum(fade_plan) / len(fade_plan)) if fade_plan else 0.0,
-                                     full_range=source_range, lead=intro_seconds,
+                                     overlaps=fade_plan if use_xfade else None,
+                                     full_range=source_range,
+                                     # 卡片与正片交叉重叠了 card_overlap_total/2 左右，正片起点要相应前移
+                                     lead=max(0.0, intro_seconds - (CARD_OVERLAP if intro_seconds else 0.0)),
                                      crop=crop, crop_centers=crop_centers,
                                      out_size=(int(width), int(height)) if width and height else None)
     output.replace(folder / "highlight.mp4")
