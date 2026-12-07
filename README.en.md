@@ -177,12 +177,12 @@ data/<job-id>/
 
 ## Documentation
 
-The in-depth documents are written in Chinese.
+The in-depth documents are written in Chinese; English versions are available for the user guide and the developer notes.
 
 | File | Content |
 |---|---|
-| [使用指南.md](使用指南.md) | User-facing instructions and shooting tips |
-| [DEVELOPMENT.md](DEVELOPMENT.md) | Architecture, stage contracts, configuration, **known issues and design decisions (19 measured conclusions)** |
+| [使用指南.md](使用指南.md) · **[English](USER-GUIDE.en.md)** | User-facing instructions and shooting tips |
+| [DEVELOPMENT.md](DEVELOPMENT.md) · **[English](DEVELOPMENT.en.md)** | Architecture, stage contracts, configuration, **known issues and design decisions (19 measured conclusions)** |
 | [流程架构与开发决策.md](流程架构与开发决策.md) | Layered design and the criteria for "code vs. model" |
 | [精确剪辑与拼接方案.md](精确剪辑与拼接方案.md) | Frame-level cutting, assembly, validation and measured data |
 | [精彩片段判定依据.md](精彩片段判定依据.md) | How "exciting" is decomposed into measurable proxy metrics |
