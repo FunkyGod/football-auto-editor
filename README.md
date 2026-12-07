@@ -1,5 +1,7 @@
 # 把踢球录像剪成能发的集锦
 
+**中文** · [English](README.en.md)
+
 <p align="center">
   <img src="docs/poster-opensource-1080x1920.png" alt="足球集锦工作台 · 已开源" width="330">
 </p>
